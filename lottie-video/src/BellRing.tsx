@@ -8,7 +8,7 @@ import {
   staticFile,
 } from "remotion";
 
-export const BellRing: React.FC = () => {
+export const BellRing: React.FC<{ iconOnly?: boolean }> = ({ iconOnly }) => {
   const [handle] = useState(() => delayRender("Loading bell Lottie"));
   const [animationData, setAnimationData] =
     useState<LottieAnimationData | null>(null);
@@ -26,10 +26,14 @@ export const BellRing: React.FC = () => {
   return (
     <AbsoluteFill
       name="Scene"
-      style={{ backgroundColor: "#F5F5F7", justifyContent: "center", alignItems: "center" }}
+      style={{
+        backgroundColor: iconOnly ? undefined : "#F5F5F7",
+        justifyContent: "center",
+        alignItems: "center",
+      }}
     >
       {animationData ? (
-        <Lottie animationData={animationData} loop style={{ width: 640, height: 640 }} />
+        <Lottie animationData={animationData} loop style={iconOnly ? { width: "100%", height: "100%" } : { width: 640, height: 640 }} />
       ) : null}
     </AbsoluteFill>
   );

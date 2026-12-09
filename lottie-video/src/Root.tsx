@@ -13,6 +13,16 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1080}
       />
+      {/* Icon only, transparent, one 2.5s loop at 50fps for GIF export */}
+      <Composition
+        id="BellRingIcon"
+        component={BellRing}
+        defaultProps={{ iconOnly: true }}
+        durationInFrames={125}
+        fps={50}
+        width={512}
+        height={512}
+      />
       <MyComposition />
     </>
   );
