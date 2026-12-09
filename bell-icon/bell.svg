@@ -1,14 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <circle cx="256" cy="256" r="240" fill="#D6168B"/>
-  <g transform="translate(0 18)" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Tutamak (halka) -->
-    <circle id="handle" cx="256" cy="128" r="16"/>
+  <circle cx="256" cy="256" r="240" fill="#A50F6A"/>
+  <g transform="translate(256 256) scale(1.1) translate(-256 -245)" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Tutamak (üstteki yarım halka) -->
+    <path id="handle" d="M228 118 a28 28 0 0 1 56 0"/>
     <!-- Çan gövdesi -->
-    <path id="body" d="M146 340 C170 320 176 298 176 266 L176 232 C176 186 212 148 256 148 C300 148 336 186 336 232 L336 266 C336 298 342 320 366 340 Z"/>
-    <!-- Tokmak: pivot üstte, top çanın içinde serbest -->
-    <g id="clapper">
-      <line x1="256" y1="190" x2="256" y2="282" stroke-width="12"/>
-      <circle cx="256" cy="300" r="20" fill="#FFFFFF" stroke="none"/>
-    </g>
+    <path id="body" d="M172 282 L172 204 C172 156 210 118 256 118 C302 118 340 156 340 204 L340 282 C340 298 364 302 370 318 L370 352 Q370 368 354 368 L158 368 Q142 368 142 352 L142 318 C148 302 172 298 172 282 Z"/>
+    <!-- Bant çizgisi -->
+    <line id="band" x1="142" y1="320" x2="370" y2="320"/>
+    <!-- Tokmak (sapsız, alttaki yarım daire) -->
+    <path id="clapper" d="M224 368 a32 32 0 0 0 64 0"/>
   </g>
 </svg>
