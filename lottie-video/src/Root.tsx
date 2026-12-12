@@ -27,7 +27,7 @@ export const RemotionRoot: React.FC = () => {
         id="GiftBox"
         component={BellRing}
         defaultProps={{ src: "gift-box.json", background: "#FFFFFF" }}
-        durationInFrames={203}
+        durationInFrames={186}
         fps={60}
         width={1080}
         height={1080}
@@ -36,7 +36,7 @@ export const RemotionRoot: React.FC = () => {
         id="GiftBoxIcon"
         component={BellRing}
         defaultProps={{ src: "gift-box.json", iconOnly: true }}
-        durationInFrames={169}
+        durationInFrames={155}
         fps={50}
         width={512}
         height={512}

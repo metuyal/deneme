@@ -47,6 +47,7 @@ const E = {
   pop: { o: { x: [0.25], y: [0] }, i: { x: [0.3], y: [1] } },
   easeIn: { o: { x: [0.42], y: [0] }, i: { x: [1], y: [1] } },
   easeOut: { o: { x: [0], y: [0] }, i: { x: [0.58], y: [1] } },
+  cruise: { o: { x: [0.3], y: [0.35] }, i: { x: [0.7], y: [0.65] } },
 };
 const anim = (keys) => ({
   a: 1,
@@ -113,12 +114,19 @@ const bezLen = (pts) => {
 // speed (ease-out), so the two read as one continuous ribbon.
 const FRONT_LEN = RIBBON_BOTTOM - RIBBON_TOP, FRONT_DUR = 22;
 const SPEED = (1 / 0.58) * FRONT_LEN / FRONT_DUR;       // end speed of ease-in (0.42,0,1,1)
-const LOOP_DUR = Math.round((1 / 0.58) * bezLen(RIGHT_LOOP) / SPEED);
+// Both loops are drawn back to back as one motion: the right loop keeps the
+// front ribbon's speed ("cruise", ends at the same speed), the ribbon only
+// briefly ducks behind the box, then the left loop starts at that speed and
+// slows down into the knot (ease-out).
+const LOOP_LEN = bezLen(RIGHT_LOOP);
+const CRUISE_DUR = Math.round((0.35 / 0.3) * LOOP_LEN / SPEED);   // start slope of "cruise"
+const LAST_DUR = Math.round((1 / 0.58) * LOOP_LEN / SPEED);       // start slope of "easeOut"
+const LOOP_DUR = CRUISE_DUR;
 const T = { drop: 20, impact: 38, ribbon: 62 };
 T.loopA = T.ribbon + FRONT_DUR;
-T.behind = T.loopA + LOOP_DUR;          // ribbon is travelling behind the box
-T.loopB = T.behind + 12;
-T.knot = T.loopB + Math.round(LOOP_DUR * 1.15);
+T.behind = T.loopA + CRUISE_DUR;        // ribbon ducks behind the box
+T.loopB = T.behind + 3;
+T.knot = T.loopB + LAST_DUR;
 T.bow = T.knot;                          // swap to the exact SVG bow, then a springy settle
 const OP = T.knot + 70;
 
@@ -132,8 +140,8 @@ const pkgScale = anim([
   [T.impact + 22, [101.5, 98.5, 100], "inOut"],
   [T.impact + 30, [100, 100, 100], "inOut"],
   [T.behind - 2, [100, 100, 100], "out"],
-  [T.behind + 6, [98.5, 101.5, 100], "inOut"],   // ribbon pulls around the back
-  [T.behind + 16, [100, 100, 100], "inOut"],
+  [T.behind + 5, [98.8, 101.2, 100], "inOut"],   // ribbon pulls around the back
+  [T.behind + 12, [100, 100, 100], "inOut"],
   [T.bow, [100, 100, 100], "out"],
   [T.bow + 6, [103, 97, 100], "inOut"],      // knot pulled tight
   [T.bow + 18, [99, 101, 100], "inOut"],
@@ -188,10 +196,10 @@ const loops = layerBase(7, "Bow loops (drawing)", 4, {}, {
   parent: 1, op: T.knot,
   shapes: [
     { ty: "gr", nm: "Right loop", it: [loopPath(RIGHT_LOOP),
-      { ty: "tm", s: st(0), e: anim([[0, 0, "inOut"], [T.loopA, 0, "easeOut"], [T.behind, 100]]), o: st(0), m: 1 },
+      { ty: "tm", s: st(0), e: anim([[0, 0, "inOut"], [T.loopA, 0, "cruise"], [T.behind, 100]]), o: st(0), m: 1 },
       loopStroke, tr()] },
     { ty: "gr", nm: "Left loop", it: [loopPath(LEFT_LOOP),
-      { ty: "tm", s: st(0), e: anim([[0, 0, "inOut"], [T.loopB, 0, "inOut"], [T.knot, 100]]), o: st(0), m: 1 },
+      { ty: "tm", s: st(0), e: anim([[0, 0, "inOut"], [T.loopB, 0, "easeOut"], [T.knot, 100]]), o: st(0), m: 1 },
       loopStroke, tr()] },
   ],
 });
