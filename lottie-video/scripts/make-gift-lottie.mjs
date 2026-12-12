@@ -4,7 +4,7 @@
 // bow pops out, ending exactly like the SVG. Run: node scripts/make-gift-lottie.mjs
 import { writeFileSync } from "node:fs";
 
-const FR = 60, OP = 150, S = 64;
+const FR = 60, S = 64;
 const st = (k) => ({ a: 0, k });
 
 // ---- SVG path -> Lottie bezier (absolute M L H V C Z, as in the source SVG)
@@ -45,6 +45,8 @@ const E = {
   out: { o: { x: [0.2], y: [0] }, i: { x: [0.2], y: [1] } },
   fall: { o: { x: [0.55], y: [0] }, i: { x: [0.9], y: [0.55] } },  // gravity: hits with speed
   pop: { o: { x: [0.25], y: [0] }, i: { x: [0.3], y: [1] } },
+  easeIn: { o: { x: [0.42], y: [0] }, i: { x: [1], y: [1] } },
+  easeOut: { o: { x: [0], y: [0] }, i: { x: [0.58], y: [1] } },
 };
 const anim = (keys) => ({
   a: 1,
@@ -77,7 +79,48 @@ const rect = (x1, y1, x2, y2) => svgPath(`M${x1} ${y1}H${x2}V${y2}H${x1}Z`);
 const RIBBON_X = 32.042, RIBBON_W = 2.8825, RIBBON_TOP = 19.9923, RIBBON_BOTTOM = 51.9923;
 
 // ---- timeline (60 fps)
-const T = { drop: 20, impact: 38, ribbon: 62, ribbonEnd: 86, bow: 80 };
+// ---- bow loops as ribbon centrelines (derived from the bow outline's inner/outer contours)
+const RX = 32.042;
+const mirror = (pts) => pts.map(([v, i, o]) => [[2 * RX - v[0], v[1]], [-i[0], i[1]], [-o[0], o[1]]]);
+const reverse = (pts) => pts.slice().reverse().map(([v, i, o]) => [v, o, i]);
+// Right loop: leaves the knot (from under the lid), curls up and round to the right,
+// lands on the lid and carries on down behind it (hidden by the lid = behind the box).
+const RIGHT_LOOP = [
+  [[32.042, 21.0], [0, 0], [0, -1.0]],
+  [[33.075, 18.915], [-0.4, 0.8], [1.155, -2.33]],
+  [[40.06, 13.46], [-3.65, 0], [2.21, 0]],
+  [[44.1, 17.5], [0, -2.215], [0, 1.2]],
+  [[42.49, 20.09], [0.94, -0.39], [-0.6, 0.25]],
+  [[41.3, 23.8], [0.25, -1.2], [0, 0]],
+];
+// Left loop: rises again from behind the box on the left and curls into the knot.
+const LEFT_LOOP = reverse(mirror(RIGHT_LOOP));
+const bezLen = (pts) => {
+  let L = 0;
+  for (let n = 0; n < pts.length - 1; n++) {
+    const p0 = pts[n][0], p3 = pts[n + 1][0];
+    const p1 = [p0[0] + pts[n][2][0], p0[1] + pts[n][2][1]], p2 = [p3[0] + pts[n + 1][1][0], p3[1] + pts[n + 1][1][1]];
+    let prev = p0;
+    for (let k = 1; k <= 40; k++) {
+      const t = k / 40, u = 1 - t;
+      const q = [0, 1].map((d) => u * u * u * p0[d] + 3 * u * u * t * p1[d] + 3 * u * t * t * p2[d] + t * t * t * p3[d]);
+      L += Math.hypot(q[0] - prev[0], q[1] - prev[1]); prev = q;
+    }
+  }
+  return L;
+};
+// Front ribbon accelerates (ease-in) and hands over to the right loop at the same
+// speed (ease-out), so the two read as one continuous ribbon.
+const FRONT_LEN = RIBBON_BOTTOM - RIBBON_TOP, FRONT_DUR = 22;
+const SPEED = (1 / 0.58) * FRONT_LEN / FRONT_DUR;       // end speed of ease-in (0.42,0,1,1)
+const LOOP_DUR = Math.round((1 / 0.58) * bezLen(RIGHT_LOOP) / SPEED);
+const T = { drop: 20, impact: 38, ribbon: 62 };
+T.loopA = T.ribbon + FRONT_DUR;
+T.behind = T.loopA + LOOP_DUR;          // ribbon is travelling behind the box
+T.loopB = T.behind + 12;
+T.knot = T.loopB + Math.round(LOOP_DUR * 1.15);
+T.bow = T.knot;                          // swap to the exact SVG bow, then a springy settle
+const OP = T.knot + 70;
 
 // Package: everything that sits on the box, scaled from the box's bottom centre.
 const BASE = [32, 52, 0];
@@ -88,8 +131,11 @@ const pkgScale = anim([
   [T.impact + 14, [96, 105, 100], "inOut"],  // rebound stretch
   [T.impact + 22, [101.5, 98.5, 100], "inOut"],
   [T.impact + 30, [100, 100, 100], "inOut"],
-  [T.bow + 4, [100, 100, 100], "out"],
-  [T.bow + 9, [103, 97, 100], "inOut"],      // small reaction when the bow pops
+  [T.behind - 2, [100, 100, 100], "out"],
+  [T.behind + 6, [98.5, 101.5, 100], "inOut"],   // ribbon pulls around the back
+  [T.behind + 16, [100, 100, 100], "inOut"],
+  [T.bow, [100, 100, 100], "out"],
+  [T.bow + 6, [103, 97, 100], "inOut"],      // knot pulled tight
   [T.bow + 18, [99, 101, 100], "inOut"],
   [T.bow + 26, [100, 100, 100]],
 ]);
@@ -127,7 +173,7 @@ const ribbon = layerBase(3, "Ribbon", 4, {}, {
   parent: 1,
   shapes: [{ ty: "gr", nm: "Ribbon", it: [
     { ty: "sh", ks: st({ c: false, v: [[RIBBON_X, RIBBON_BOTTOM], [RIBBON_X, RIBBON_TOP]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }) },
-    { ty: "tm", s: st(0), e: anim([[0, 0, "inOut"], [T.ribbon, 0, "out"], [T.ribbonEnd, 100]]), o: st(0), m: 1 },
+    { ty: "tm", s: st(0), e: anim([[0, 0, "inOut"], [T.ribbon, 0, "easeIn"], [T.loopA, 100]]), o: st(0), m: 1 },
     { ty: "st", c: st(rgb("#C380A8")), o: st(100), w: st(RIBBON_W), lc: 1, lj: 1 },
     tr(),
   ] }],
@@ -135,20 +181,35 @@ const ribbon = layerBase(3, "Ribbon", 4, {}, {
 
 // Bow: pops out of the knot with a springy overshoot and a little wobble.
 const KNOT = [32.04, 20.09];
+const loopPath = (pts) => ({ ty: "sh", ks: st({ c: false, v: pts.map((p) => p[0]), i: pts.map((p) => p[1]), o: pts.map((p) => p[2]) }) });
+const loopStroke = { ty: "st", c: st(rgb("#C380A8")), o: st(100), w: st(RIBBON_W), lc: 1, lj: 2 };
+// Drawn BELOW the lid, so the ends that tuck under the lid disappear behind the box.
+const loops = layerBase(7, "Bow loops (drawing)", 4, {}, {
+  parent: 1, op: T.knot,
+  shapes: [
+    { ty: "gr", nm: "Right loop", it: [loopPath(RIGHT_LOOP),
+      { ty: "tm", s: st(0), e: anim([[0, 0, "inOut"], [T.loopA, 0, "easeOut"], [T.behind, 100]]), o: st(0), m: 1 },
+      loopStroke, tr()] },
+    { ty: "gr", nm: "Left loop", it: [loopPath(LEFT_LOOP),
+      { ty: "tm", s: st(0), e: anim([[0, 0, "inOut"], [T.loopB, 0, "inOut"], [T.knot, 100]]), o: st(0), m: 1 },
+      loopStroke, tr()] },
+  ],
+});
+
 const bow = layerBase(2, "Bow", 4, {}, {
-  parent: 1,
+  parent: 1, ip: T.knot,
   shapes: [{ ty: "gr", nm: "Bow", it: [
     svgPath(P.bow), fill("#C380A8"),
     tr({
       a: st(KNOT), p: st(KNOT),
+      // knot is pulled tight: the loops spring out a little and settle
       s: anim([
-        [0, [0, 0], "inOut"], [T.bow, [0, 0], "pop"],
-        [T.bow + 12, [112, 108], "inOut"], [T.bow + 22, [94, 97], "inOut"],
-        [T.bow + 31, [104, 102], "inOut"], [T.bow + 40, [100, 100]],
+        [T.bow, [100, 100], "out"], [T.bow + 9, [109, 104], "inOut"],
+        [T.bow + 19, [96, 98.5], "inOut"], [T.bow + 28, [102, 100.5], "inOut"], [T.bow + 38, [100, 100]],
       ]),
       r: anim([
-        [0, 0, "inOut"], [T.bow, 0, "inOut"], [T.bow + 12, -4, "inOut"],
-        [T.bow + 22, 4, "inOut"], [T.bow + 31, -1.5, "inOut"], [T.bow + 40, 0],
+        [T.bow, 0, "inOut"], [T.bow + 9, -1.2, "inOut"],
+        [T.bow + 19, 1, "inOut"], [T.bow + 28, -0.4, "inOut"], [T.bow + 38, 0],
       ]),
     }),
   ] }],
@@ -159,8 +220,8 @@ const bg = layerBase(6, "Background", 4, {}, {
 });
 
 const lottie = { v: "5.7.4", fr: FR, ip: 0, op: OP, w: S, h: S, nm: "Gift Box", ddd: 0, assets: [],
-  layers: [bow, ribbon, lid, box, pkg, bg] };
+  layers: [bow, ribbon, lid, loops, box, pkg, bg] };
 const json = JSON.stringify(lottie);
 writeFileSync(new URL("../public/gift-box.json", import.meta.url), json);
 writeFileSync(new URL("../../gift-icon/gift-box.json", import.meta.url), json);
-console.log("wrote gift-box.json", json.length, "bytes");
+console.log("wrote gift-box.json", json.length, "bytes", JSON.stringify({ ...T, OP, LOOP_DUR }));
