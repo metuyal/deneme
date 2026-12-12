@@ -8,26 +8,30 @@ import {
   staticFile,
 } from "remotion";
 
-export const BellRing: React.FC<{ iconOnly?: boolean }> = ({ iconOnly }) => {
-  const [handle] = useState(() => delayRender("Loading bell Lottie"));
+export const BellRing: React.FC<{ iconOnly?: boolean; src?: string; background?: string }> = ({
+  iconOnly,
+  src = "bell-ring.json",
+  background = "#F5F5F7",
+}) => {
+  const [handle] = useState(() => delayRender("Loading Lottie"));
   const [animationData, setAnimationData] =
     useState<LottieAnimationData | null>(null);
 
   useEffect(() => {
-    fetch(staticFile("bell-ring.json"))
+    fetch(staticFile(src))
       .then((res) => res.json())
       .then((json) => {
         setAnimationData(json);
         continueRender(handle);
       })
       .catch((err) => cancelRender(err));
-  }, [handle]);
+  }, [handle, src]);
 
   return (
     <AbsoluteFill
       name="Scene"
       style={{
-        backgroundColor: iconOnly ? undefined : "#F5F5F7",
+        backgroundColor: iconOnly ? undefined : background,
         justifyContent: "center",
         alignItems: "center",
       }}

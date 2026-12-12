@@ -23,6 +23,24 @@ export const RemotionRoot: React.FC = () => {
         width={512}
         height={512}
       />
+      <Composition
+        id="GiftBox"
+        component={BellRing}
+        defaultProps={{ src: "gift-box.json", background: "#FFFFFF" }}
+        durationInFrames={150}
+        fps={60}
+        width={1080}
+        height={1080}
+      />
+      <Composition
+        id="GiftBoxIcon"
+        component={BellRing}
+        defaultProps={{ src: "gift-box.json", iconOnly: true }}
+        durationInFrames={125}
+        fps={50}
+        width={512}
+        height={512}
+      />
       <MyComposition />
     </>
   );
